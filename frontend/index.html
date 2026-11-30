@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisLock IoT — Panneau Administrateur</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <rect x="6" y="13" width="20" height="15" rx="4" stroke="currentColor" stroke-width="2.2" />
+            <path d="M10 13V9.5C10 6.186 12.686 3.5 16 3.5C19.314 3.5 22 6.186 22 9.5V13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <circle cx="16" cy="20.5" r="2.2" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">AegisLock IoT</span>
+        </div>
+      </div>
+
+      
+    </header>
+
+    <!-- ===================================================== -->
+    <!-- PANNEAU ADMINISTRATEUR UNIQUE                         -->
+    <!-- ===================================================== -->
+    <main id="adminView" class="view active">
+      <!-- Admin Login Gate -->
+      <section id="adminLoginSection" class="auth-gate">
+        <div class="auth-card">
+          <h1>Connexion Administrateur</h1>
+        
+          <form id="adminLoginForm" class="stack-form">
+            <label class="field">
+              <span>Identifiant administrateur</span>
+              <input type="text" id="adminUsername" value="admin" autocomplete="username" required />
+            </label>
+            <label class="field">
+              <span>Mot de passe</span>
+              <input type="password" id="adminPassword" placeholder="••••••••" autocomplete="current-password" required />
+            </label>
+            <div class="form-error hidden" id="adminLoginError"></div>
+            <button type="submit" class="btn btn-primary btn-full">Se connecter</button>
+          </form>
+
+        </div>
+      </section>
+
+      <!-- Authenticated Admin Workspace -->
+      <section id="adminWorkspace" class="hidden">
+        <div class="admin-header">
+          <div>
+            <h1>Panneau d’Administration</h1>
+          </div>
+          <div class="admin-header-actions">
+            <span class="admin-badge" id="adminIdentityBadge">Connecté : admin</span>
+            <button class="btn btn-secondary btn-sm" id="seedDemoBtn" type="button">Charger profils démo</button>
+            <button class="btn btn-danger btn-sm" id="adminForceLockBtn" type="button">Verrouiller Porte</button>
+            <button class="btn btn-ghost btn-sm" id="adminLogoutBtn" type="button">Déconnexion</button>
+          </div>
+        </div>
+
+        <!-- KPI Row -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Utilisateurs </span>
+            <strong class="kpi-value" id="kpiReadyUsers">0 / 0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Taux de Réussite</span>
+            <strong class="kpi-value" id="kpiSuccessRate">0 %</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Latence Moyenne</span>
+            <strong class="kpi-value" id="kpiAvgLatency">0 ms</strong>
+          </div>
+          <div class="kpi-card kpi-alert">
+            <span class="kpi-label">Spoofing Bloqués</span>
+            <strong class="kpi-value" id="kpiSpoofBlocked">0</strong>
+          </div>
+        </div>
+
+        <!-- Admin Tabs (No threshold settings tab) -->
+        <div class="admin-tabs">
+          <button class="tab-btn active" data-tab="users">Profils Utilisateurs</button>
+          <button class="tab-btn" data-tab="enroll">Ajouter un Utilisateur</button>
+          <button class="tab-btn" data-tab="logs">Historiques</button>
+        </div>
+
+        <!-- TAB 1: Users Directory + Detail View -->
+        <section class="admin-tab-panel active" id="tabUsers">
+          <div class="users-layout">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>Profils Enregistrés</h2>
+                </div>
+                <input type="search" id="userSearchInput" class="search-input" placeholder="Rechercher nom, ID, service..." />
+              </div>
+              <div id="usersListContainer" class="users-list"></div>
+            </div>
+
+            <aside class="panel user-detail-panel" id="userDetailPanel">
+              <div class="empty-state" id="userDetailEmpty">
+                <h3>Fiche Détaillée Utilisateur</h3>
+                <p>Sélectionnez un utilisateur dans la liste pour afficher ses métadonnées, l’état de ses empreintes biométriques chiffrées et son historique d’accès.</p>
+              </div>
+              <div id="userDetailContent" class="hidden"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- TAB 2: Add / Enroll New User -->
+        <section class="admin-tab-panel hidden" id="tabEnroll">
+          <div class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>Ajouter un Nouvel Utilisateur</h2>
+              </div>
+            </header>
+
+            <form id="enrollUserForm" class="enroll-grid">
+              <div class="enroll-fields">
+                <label class="field">
+                  <span>Nom complet *</span>
+                  <input type="text" id="enrollFullName" placeholder="Ex : Maryam Elkhiari" required />
+                </label>
+                <label class="field">
+                  <span>Identifiant technique (optionnel)</span>
+                  <input type="text" id="enrollUserId" placeholder="Ex : E12345" />
+                </label>
+                <div class="field-pair">
+                  <label class="field">
+                    <span>Département / Équipe</span>
+                    <input type="text" id="enrollDepartment" placeholder="Ex : IOT/Communication" />
+                  </label>
+                  <label class="field">
+                    <span>Rôle</span>
+                    <input type="text" id="enrollRole" value="Membre autorisé" />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>Email (non sensible)</span>
+                  <input type="email" id="enrollEmail"  />
+                </label>
+                <label class="field">
+                  <span>Notes / Habilitations</span>
+                  <textarea id="enrollNotes" rows="3" placeholder="Accès laboratoire IoT, horaires autorisés..."></textarea>
+                </label>
+              </div>
+
+              <div class="enroll-biometrics">
+                <!-- Face Enrollment Box -->
+                <div class="bio-enroll-box">
+                  <div class="bio-enroll-head">
+                    <strong>1. Captures Faciales (<span id="enrollFaceCount">0</span>/3)</strong>
+                    <button type="button" class="btn btn-ghost btn-sm" id="enrollToggleCamBtn">Ouvrir Caméra</button>
+                  </div>
+                  <div class="mini-cam-wrap">
+                    <video id="enrollVideo" autoplay playsinline muted></video>
+                    <span id="enrollCamHint">Caméra fermée</span>
+                  </div>
+                  <div class="panel-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" id="enrollCaptureFaceBtn">Capturer Visage</button>
+                    <label class="btn btn-ghost btn-sm file-btn">
+                      Importer Photo(s)
+                      <input type="file" id="enrollFaceFileInput" accept="image/*" multiple hidden />
+                    </label>
+                    <button type="button" class="btn btn-ghost btn-sm" id="enrollClearFacesBtn">Vider</button>
+                  </div>
+                  <div class="thumb-strip" id="enrollFaceThumbs"></div>
+                </div>
+
+                <!-- Voice Enrollment Box -->
+                <div class="bio-enroll-box">
+                  <div class="bio-enroll-head">
+                    <strong>2. Vocales (<span id="enrollVoiceCount">0</span>/2)</strong>
+                  </div>
+                  <p class="muted-text"> importez au moins 1 échantillon vocal clair (1,5–2,5 s).</p>
+                  <div class="panel-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" id="enrollRecordVoiceBtn">Enregistrer Voix (2,2 s)</button>
+                    <label class="btn btn-ghost btn-sm file-btn">
+                      Importer WAV
+                      <input type="file" id="enrollVoiceFileInput" accept="audio/wav,.wav" multiple hidden />
+                    </label>
+                    <button type="button" class="btn btn-ghost btn-sm" id="enrollClearVoicesBtn">Vider</button>
+                  </div>
+                  <div class="voice-chips" id="enrollVoiceChips"></div>
+                </div>
+
+                <div class="form-error hidden" id="enrollErrorBox"></div>
+                <div class="form-success hidden" id="enrollSuccessBox"></div>
+                <button type="submit" class="btn btn-primary btn-full" id="enrollSubmitBtn">
+                  Enregistrer 
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB 3: Logs & IoT Stream -->
+        <section class="admin-tab-panel hidden" id="tabLogs">
+          <div class="panel">
+            <header class="panel-header">
+              <div>
+                <h2> Historiques</h2>
+              </div>
+              <div class="log-filters">
+                <select id="logResultFilter">
+                  <option value="">Tous les résultats</option>
+                  <option value="GRANTED">GRANTED (Accès autorisé)</option>
+                  <option value="FACTOR1_OK">FACTOR1_OK (Visage validé)</option>
+                  <option value="DENIED">DENIED (Refusé)</option>
+                  <option value="SPOOF_DETECTED">SPOOF_DETECTED (Anti-spoofing)</option>
+                </select>
+                <button class="btn btn-ghost btn-sm" id="refreshLogsBtn" type="button">Actualiser</button>
+              </div>
+              </header>
+
+            <div class="table-wrap">
+              <table class="audit-table">
+                <thead>
+                  <tr>
+                    <th>Horodatage</th>
+                    <th>Événement</th>
+                    <th>Utilisateur</th>
+                    <th>Modalité</th>
+                    <th>Score V / Voix</th>
+                    <th>Latence</th>
+                    <th>Résultat</th>
+                    <th>Détail</th>
+                  </tr>
+                </thead>
+                <tbody id="logsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
